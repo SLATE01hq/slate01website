@@ -429,21 +429,44 @@ body.logged-in {
 
 /* end of css for model access code */
 
-    @media (max-width: 920px) {
-      .app {
-        grid-template-columns: 1fr;
-      }
+    .menu-btn {
+  display: none;
+}
 
-      .sidebar {
-        display: none;
-      }
+@media (max-width: 920px) {
+  .app {
+    grid-template-columns: 1fr;
+  }
 
-      .message.user {
-        max-width: 100%;
-      }
+  .menu-btn {
+    display: inline-block;
+    flex-shrink: 0;
+  }
 
+  .topbar-left {
+    flex: 1;
+    min-width: 0;
+  }
 
-    }
+  .sidebar {
+    display: none;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(320px, 85vw);
+    z-index: 20;
+    box-shadow: var(--shadow);
+  }
+
+  .sidebar.open {
+    display: flex;
+  }
+
+  .message.user {
+    max-width: 100%;
+  }
+}
   </style>
 
 </head>
@@ -495,9 +518,10 @@ body.logged-in {
 
     <main class="main">
       <div class="topbar">
+        <button id="menuBtn" class="btn menu-btn" aria-label="Open menu">☰</button>
         <div class="topbar-left">
           <h2 id="chatTitle">New Conversation</h2>
-          <p class="proto-only">This is only a prototype so nothing is being saved, & there's no real model available.</p>
+          <p class="proto-only">Public prototype version.</p>
           <p class="live-only">SLATE+ · connected</p>
         </div>
         <button id="clearMessagesBtn" class="btn">Clear current chat</button>
@@ -546,6 +570,7 @@ function showAuthState(session) {
   loggedInPanel.classList.toggle('hidden', !loggedIn);
   if (loggedIn) authUser.textContent = session.user.email;
   renderAll();
+  sidebar.classList.remove('open');
 }
 
 loginForm.addEventListener('submit', async (e) => {
@@ -566,6 +591,19 @@ loginForm.addEventListener('submit', async (e) => {
 });
 
 logoutBtn.addEventListener('click', () => sb.auth.signOut());
+
+const menuBtn = document.getElementById('menuBtn');
+const sidebar = document.querySelector('.sidebar');
+
+menuBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  sidebar.classList.toggle('open');
+});
+
+// tapping the chat area closes the menu
+document.querySelector('.main').addEventListener('click', () => {
+  sidebar.classList.remove('open');
+});
 
 sb.auth.onAuthStateChange((_event, session) => showAuthState(session));
 sb.auth.getSession().then(({ data }) => showAuthState(data.session));
@@ -687,10 +725,10 @@ sb.auth.getSession().then(({ data }) => showAuthState(data.session));
         welcome.innerHTML = document.body.classList.contains('logged-in')
   ? `<h3>Welcome to SLATE+</h3>
      <p>You are now chatting with Mistral 7B.</p>`
-  : `<h3>SLATE+ platform prototype</h3>
+  : `<h3>SLATE+ <br> platform prototype</h3>
      <p>
-       This is the front-end shell for an AI chat web app. The sidebar stores conversations locally,
-       SLATE01 is working on the backend to bring you the fully functional version of this prototype.
+       This is the prototype UI for an AI chat platform. The sidebar stores conversations locally,
+       If you were given login credentials you can login to access the running model.
      </p>`;
         chatWrap.appendChild(welcome);
         return;
