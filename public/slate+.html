@@ -10,15 +10,19 @@
       --panel: #121516;
       --panel-2: #171b1c;
       --border: #2d373a;
-      --text: #b8daee;
+      --text: #ffffff;
       --muted: #a1a1aa;
       --accent: #ffffff;
       --accent-dark: #0f1112;
       --user: #1f2425;
       --assistant: #101214;
       --danger: #b91c1c;
-      --hover: #4f6770;
+      --hover: #586c96;
       --shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+      --main-top: #0c0c10;
+      --main-bottom: #0b0b0d;
+      --bar: rgba(11,11,13,.85);
+      --active: #1b1b22;
     }
 
     * {
@@ -38,6 +42,7 @@
     .app {
       display: grid;
       grid-template-columns: 290px 1fr;
+      grid-template-rows: minmax(0, 1fr);
       height: 100vh;
     }
 
@@ -138,7 +143,7 @@
     }
 
     .conversation-item.active {
-      background: #1b1b22;
+      background: var(--active);
       border-color: #4d6568;
     }
 
@@ -174,10 +179,11 @@
     .main {
       display: grid;
       grid-template-rows: auto 1fr auto;
+      grid-template-rows: auto minmax(0, 1fr) auto;
       min-width: 0;
       background:
         radial-gradient(circle at top right, rgba(255, 255, 255, 0.06), transparent 24%),
-        linear-gradient(180deg, #0c0c10 0%, #0b0b0d 100%);
+        linear-gradient(180deg, var(--main-top), var(--main-bottom));
     }
 
     .topbar {
@@ -187,7 +193,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 16px;
-      background: rgba(11,11,13,.85);
+      background: var(--bar);
       backdrop-filter: blur(12px);
     }
 
@@ -272,7 +278,7 @@
     .composer-shell {
       padding: 18px;
       border-top: 1px solid var(--border);
-      background: rgba(11,11,13,.9);
+      background: var(--bar);
       backdrop-filter: blur(12px);
     }
 
@@ -286,14 +292,15 @@
       box-shadow: var(--shadow);
     }
 
-    .composer textarea {
+    .composer textarea {  /* where the user types their message */
       width: 100%;
       min-height: 72px;
       max-height: 200px;
       resize: vertical;
-      background: transparent;
+      background: #323438;
       color: var(--text);
       border: none;
+      border-radius: 7px;
       outline: none;
       font-size: 1rem;
       line-height: 1.5;
@@ -349,6 +356,79 @@
       display: none !important;
     }
 
+    /* adding css for Model Access box */
+    .auth-box {
+  padding: 14px 16px;
+  border-top: 1px solid var(--border);
+}
+
+.auth-form,
+.auth-status {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auth-label {
+  font-size: .8rem;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--muted);
+}
+
+.auth-input {
+  width: 100%;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  outline: none;
+  font-size: .92rem;
+}
+
+.auth-input:focus {
+  border-color: var(--hover);
+}
+
+.auth-btn {
+  width: 100%;
+}
+
+.auth-error {
+  color: #f87171;
+  font-size: .82rem;
+}
+
+.auth-user {
+  font-size: .92rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auth-meta {
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.live-only { display: none; }
+body.logged-in .proto-only { display: none; }
+body.logged-in .live-only { display: block; }
+
+body.logged-in {
+  --bg: #4c5974;
+  --panel: #000000;
+  --panel-2: #333a42;
+  --border: #252b31;
+  --main-top: #0a0b0e;
+  --main-bottom: #576583;
+  --bar: rgba(0, 0, 0, 0.85);
+  --active: #181b20;
+}
+
+/* end of css for model access code */
+
     @media (max-width: 920px) {
       .app {
         grid-template-columns: 1fr;
@@ -365,6 +445,7 @@
 
     }
   </style>
+
 </head>
 <body>
   <div class="app">
@@ -373,7 +454,7 @@
         <div class="brand">
           <div>
             <h1><a href="./" style="color: #ffffff; text-decoration: none;">SLATE <img src="images/slate01_01black.png" width="25px" oncontextmenu="return false;"></a></h1>
-            <span>Prototype interface</span>
+            <span class="proto-only">Prototype interface</span>
           </div>
         </div>
         <button id="newChatBtn" class="btn btn-primary">+ New chat</button>
@@ -386,16 +467,38 @@
 
       <div id="conversationList" class="conversation-list"></div>
 
-      <div class="sidebar-footer">
-        Static prototype for SLATE01, SLATE+.<br>
+      <!-------------------------------------------------->
+      <div class="auth-box" id="authBox">
+          <!-- Logged out -->
+          <form id="loginForm" class="auth-form">
+            <label class="auth-label" for="loginEmail">Model Access</label>
+            <input id="loginEmail" type="email" class="auth-input" placeholder="Email" autocomplete="username" />
+            <input id="loginPassword" type="password" class="auth-input" placeholder="Password" autocomplete="current-password" />
+            <p id="loginError" class="auth-error hidden"></p>
+            <button type="submit" class="btn btn-primary auth-btn">Log in</button>
+          </form>
+
+      <!-- Logged in -->
+        <div id="loggedInPanel" class="auth-status hidden">
+          <div class="auth-user" id="authUser">signed in</div>
+          <div class="auth-meta" id="messagesLeft">Messages left today: --</div>
+          <button id="logoutBtn" class="btn auth-btn">Log out</button>
+        </div>
       </div>
+
+  <!-------------------------------------------------->
+      <div class="sidebar-footer">
+        <span class="proto-only">Static prototype for SLATE01, SLATE+.</span>
+        <span class="live-only">Convos are saved, they'll be here next time.</span>
+    </div>
     </aside>
 
     <main class="main">
       <div class="topbar">
         <div class="topbar-left">
           <h2 id="chatTitle">New Conversation</h2>
-          <p>This is only a prototype so nothing is being saved, & there's no real model available.</p>
+          <p class="proto-only">This is only a prototype so nothing is being saved, & there's no real model available.</p>
+          <p class="live-only">SLATE+ · connected</p>
         </div>
         <button id="clearMessagesBtn" class="btn">Clear current chat</button>
       </div>
@@ -421,7 +524,55 @@
     </main>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <script>
+    const SUPABASE_URL = 'https://wwoimdjpajjsygbsyqkw.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_A_mM-jT959sOmoPzA7BdEg_jgd3DC3p'; // ANON KEY / PUBLISHABLE KEY SUPABASE  
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const loginForm = document.getElementById('loginForm');
+const loginEmail = document.getElementById('loginEmail');
+const loginPassword = document.getElementById('loginPassword');
+const loginError = document.getElementById('loginError');
+const loggedInPanel = document.getElementById('loggedInPanel');
+const authUser = document.getElementById('authUser');
+const logoutBtn = document.getElementById('logoutBtn');
+
+function showAuthState(session) {
+  const loggedIn = !!session;
+  document.body.classList.toggle('logged-in', loggedIn);
+  loginForm.classList.toggle('hidden', loggedIn);
+  loggedInPanel.classList.toggle('hidden', !loggedIn);
+  if (loggedIn) authUser.textContent = session.user.email;
+  renderAll();
+}
+
+loginForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  loginError.classList.add('hidden');
+
+  const { error } = await sb.auth.signInWithPassword({
+    email: loginEmail.value.trim(),
+    password: loginPassword.value
+  });
+
+  if (error) {
+    loginError.textContent = error.message;
+    loginError.classList.remove('hidden');
+    return;
+  }
+  loginPassword.value = '';
+});
+
+logoutBtn.addEventListener('click', () => sb.auth.signOut());
+
+sb.auth.onAuthStateChange((_event, session) => showAuthState(session));
+sb.auth.getSession().then(({ data }) => showAuthState(data.session));
+
+// =====================================================
+
+
     const STORAGE_KEY = 'slate01-ai-platform-conversations';
 
     let conversations = loadConversations();
@@ -533,13 +684,14 @@
       if (!convo.messages.length) {
         const welcome = document.createElement('div');
         welcome.className = 'welcome';
-        welcome.innerHTML = `
-          <h3>SLATE+ platform prototype</h3>
-          <p>
-            This is the front-end shell for a AI chat web app. The sidebar stores conversations locally,
-            SLATE01 is working on the backend to bring you the fully functional version of this prototype. <br><br>
-          </p>
-        `;
+        welcome.innerHTML = document.body.classList.contains('logged-in')
+  ? `<h3>Welcome to SLATE+</h3>
+     <p>You are now chatting with Mistral 7B.</p>`
+  : `<h3>SLATE+ platform prototype</h3>
+     <p>
+       This is the front-end shell for an AI chat web app. The sidebar stores conversations locally,
+       SLATE01 is working on the backend to bring you the fully functional version of this prototype.
+     </p>`;
         chatWrap.appendChild(welcome);
         return;
       }
@@ -615,49 +767,61 @@
       typingIndicator.classList.toggle('hidden', !show);
     }
 
-    async function getAssistantResponse(convo) {
-      // =====================================================
-      // PROTOTYPE MODE
-      // =====================================================
-      // This fallback makes the UI feel functional before you
-      // wire up the real backend. Replace this block with your
-      // secure API route when ready.
-      //
-      // Example production architecture:
-      // Browser -> Firebase Hosting front end
-      // Front end -> Firebase Function / secure backend
-      // Backend -> OpenAI API
-      // =====================================================
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-      await new Promise(resolve => setTimeout(resolve, 900));
+// ------------------------------------------------------
 
-      const latestUserMessage = convo.messages[convo.messages.length - 1]?.content || '';
+async function getAssistantResponse(convo) {
+  const { data: { session } } = await sb.auth.getSession();
 
-      return `This is only a prototype, if you have a password, login on the left panel to connect to the server.`;
-    }
+  // logged out: same prototype reply as before
+  if (!session) {
+    await sleep(900);
+    return 'This is only a prototype, if you have a password, login on the left panel to connect to the server.';
+  }
 
-    // =====================================================
-    // OPTIONAL REAL FETCH EXAMPLE
-    // =====================================================
-    // Replace getAssistantResponse() above with something like:
-    //
-    // async function getAssistantResponse(convo) {
-    //   const response = await fetch('/api/chat', {
-    //     method: 'POST',
-    //     headers: { 'Content-Type': 'application/json' },
-    //     body: JSON.stringify({
-    //       model: convo.model,
-    //       messages: convo.messages
-    //     })
-    //   });
-    //
-    //   if (!response.ok) {
-    //     throw new Error('Failed to get response');
-    //   }
-    //
-    //   const data = await response.json();
-    //   return data.reply;
-    // }
+  const latest = convo.messages[convo.messages.length - 1].content;
+
+  // logged in: save the message, then wait for the worker's reply
+  const { data: sent, error } = await sb
+    .from('messages')
+    .insert({
+      user_id: session.user.id,
+      conversation_id: convo.id,
+      role: 'user',
+      content: latest
+    })
+    .select()
+    .single();
+
+  if (error) {
+    if (error.message.includes('rate_limit_minute')) return "You're sending messages too fast. Give it a minute and try again.";
+    if (error.message.includes('rate_limit_day')) return "You've reached your message limit for today.";
+    if (error.message.includes('rate_limit_global')) return 'The demo has reached its daily capacity. Please try again tomorrow.';
+    throw error;
+  }
+
+  // check every 1.5 seconds for up to 2 minutes
+  for (let i = 0; i < 80; i++) {
+    await sleep(1500);
+
+    const { data: reply } = await sb
+      .from('messages')
+      .select('content')
+      .eq('conversation_id', convo.id)
+      .eq('role', 'assistant')
+      .gt('created_at', sent.created_at)
+      .order('created_at')
+      .limit(1);
+    if (reply?.length) return reply[0].content;
+
+    const { data: status } = await sb
+      .from('messages').select('status').eq('id', sent.id).single();
+    if (status?.status === 'error') return 'Something went wrong on the model side. Please try again.';
+  }
+  return 'The model is taking too long to respond. Please try again.';
+}
+  
     // =====================================================
 
     function deleteConversation(id) {
